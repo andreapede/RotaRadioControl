@@ -19,19 +19,20 @@ static const char *TAG = "ui_hmi";
 typedef struct {
     const char *label;
     int64_t default_hz;
+    const char *range_mhz; /* IARU Region 1 amateur band limits */
 } band_def_t;
 
 static const band_def_t s_bands[] = {
-    {"160m", 1840000},
-    {"80m",  3573000},
-    {"40m",  7074000},
-    {"30m",  10136000},
-    {"20m",  14074000},
-    {"17m",  18100000},
-    {"15m",  21074000},
-    {"12m",  24915000},
-    {"10m",  28074000},
-    {"6m",   50313000},
+    {"160m", 1840000,  "1.810 - 2.000 MHz"},
+    {"80m",  3573000,  "3.500 - 3.800 MHz"},
+    {"40m",  7074000,  "7.000 - 7.200 MHz"},
+    {"30m",  10136000, "10.100 - 10.150 MHz"},
+    {"20m",  14074000, "14.000 - 14.350 MHz"},
+    {"17m",  18100000, "18.068 - 18.168 MHz"},
+    {"15m",  21074000, "21.000 - 21.450 MHz"},
+    {"12m",  24915000, "24.890 - 24.990 MHz"},
+    {"10m",  28074000, "28.000 - 29.700 MHz"},
+    {"6m",   50313000, "50.000 - 52.000 MHz"},
 };
 #define NUM_BANDS ((int)(sizeof(s_bands) / sizeof(s_bands[0])))
 
@@ -81,6 +82,7 @@ static lv_obj_t *s_lvl_btns[NUM_LEVELS];
 /* Page 2: Band */
 static lv_obj_t *s_band_btns[NUM_BANDS];
 static lv_obj_t *s_band_center_lbl = NULL;
+static lv_obj_t *s_band_range_lbl = NULL;
 
 /* Page 3: Mode & Step */
 static lv_obj_t *s_mode_btns[NUM_MODES];
@@ -258,6 +260,9 @@ static void refresh_band_widgets(void)
 {
     if (s_band_center_lbl) {
         lv_label_set_text(s_band_center_lbl, s_bands[s_band_idx].label);
+    }
+    if (s_band_range_lbl) {
+        lv_label_set_text(s_band_range_lbl, s_bands[s_band_idx].range_mhz);
     }
     for (int i = 0; i < NUM_BANDS; i++) {
         if (!s_band_btns[i]) continue;
@@ -522,12 +527,18 @@ static void build_page_band(lv_obj_t *parent)
     lv_label_set_text(title, "BAND");
     lv_obj_set_style_text_font(title, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0x94A3B8), 0);
-    lv_obj_align(title, LV_ALIGN_CENTER, 0, -28);
+    lv_obj_align(title, LV_ALIGN_CENTER, 0, -40);
 
     s_band_center_lbl = lv_label_create(p);
     lv_obj_set_style_text_font(s_band_center_lbl, &lv_font_montserrat_36, 0);
     lv_obj_set_style_text_color(s_band_center_lbl, lv_color_hex(0xF8FAFC), 0);
-    lv_obj_align(s_band_center_lbl, LV_ALIGN_CENTER, 0, 10);
+    lv_obj_align(s_band_center_lbl, LV_ALIGN_CENTER, 0, -2);
+
+    s_band_range_lbl = lv_label_create(p);
+    lv_obj_set_style_text_font(s_band_range_lbl, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(s_band_range_lbl, lv_color_hex(0x38BDF8), 0);
+    lv_obj_set_style_text_align(s_band_range_lbl, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_align(s_band_range_lbl, LV_ALIGN_CENTER, 0, 34);
 
     const float r = 128.0f;
     for (int i = 0; i < NUM_BANDS; i++) {
