@@ -1,6 +1,6 @@
 # RotaRadioControl
 
-A physical rotary knob and circular touchscreen HMI controller with **real-time Spectrum & Waterfall display**, built on the **Elecrow CrowPanel 2.1" ESP32-S3 Rotary Display** (480×480 IPS), designed to control a remote **Icom IC-7300** transceiver through a local **`wfview`** client on Windows.
+A physical rotary knob and circular touchscreen HMI controller with **real-time Spectrum & Waterfall display**, created by **IZ0TWS** on the **Elecrow CrowPanel 2.1" ESP32-S3 Rotary Display** (480×480 IPS), designed to control a remote **Icom IC-7300** transceiver through a local **`wfview`** client on Windows.
 
 ## Key Features
 
