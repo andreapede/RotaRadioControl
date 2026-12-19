@@ -1,0 +1,23 @@
+# Python / Bridge
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+dist/
+bridge/config.local.toml
+
+# ESP-IDF / Firmware
+firmware/build/
+firmware/managed_components/
+firmware/dependencies.lock
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/main/wifi_secrets.h
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
