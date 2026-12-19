@@ -1,0 +1,44 @@
+# RotaRadioControl Bridge Configuration
+
+[wfview]
+# Backend mode: "civ" (Virtual Serial Port via com0com — full control + waterfall)
+# or "rigctld" (TCP 127.0.0.1:4533 — lightweight mode without waterfall)
+backend = "civ"
+
+# CI-V Virtual Serial settings (used when backend = "civ")
+civ_port = "COM11"
+civ_baud = 115200
+civ_radio_addr = 0x94      # Icom IC-7300 default CI-V address
+civ_ctrl_addr = 0xE0       # PC controller address
+civ_enable_scope = true    # Request 0x27 scope streaming
+
+# Hamlib rigctld settings (used when backend = "rigctld")
+rigctld_host = "127.0.0.1"
+rigctld_port = 4533
+
+[scope]
+target_bins = 288          # Downsampled pixel width for CrowPanel central waterfall
+max_fps = 15               # Throttle scope stream to ESP32
+
+[transport]
+# USB Serial port to CrowPanel 2.1" ("auto" detects ESP32-S3 USB-Serial/JTAG or CH340/CP210x)
+usb_port = "auto"
+usb_baud = 921600
+
+# Wi-Fi TCP fallback server (ESP32 connects here when USB link is absent)
+wifi_enabled = true
+wifi_bind = "0.0.0.0"
+wifi_port = 7300
+
+[safety]
+# Automatically release TX (PTT=0) if ESP32 heartbeat is lost while PTT Hold is active
+ptt_watchdog_sec = 2.5
+# Heartbeat interval sent from bridge to ESP32
+heartbeat_sec = 1.0
+
+[polling]
+meter_interval_sec = 0.12
+state_interval_sec = 0.30
+levels_interval_sec = 0.80
+# Pause background polling briefly after knob tuning to keep VFO ultra-responsive
+tune_holdoff_sec = 0.35
