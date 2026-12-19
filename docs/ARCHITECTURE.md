@@ -4,7 +4,7 @@ Physical rotary knob and circular touchscreen HMI controller based on the **Elec
 
 ## 1. System Architecture
 
-To obtain both full transceiver control (frequency, mode, VFO, PTT, S-Meter, AF/RF Gain, SQL, RF Power) and the **real-time Spectrum/Waterfall stream** (`0x27 0x00`), the primary interface to `wfview` (in Windows client mode) is its **Virtual Serial Port (CI-V)** via a `com0com` virtual port pair at `115200` baud. The bridge also supports `wfview`'s built-in `rigctld` server (`127.0.0.1:4533`) as a lightweight fallback mode (without waterfall).
+To obtain both full transceiver control (frequency, mode, VFO, PTT, S-Meter, AF/RF Gain, SQL, RF Power) and the **real-time Spectrum/Waterfall stream** (`0x27 0x00`), the primary interface to `wfview` (in Windows client mode) is its **Virtual Serial Port (CI-V)** via a `com0com` virtual port pair at `115200` baud (with `wfview`'s native **TCP Server Port** as a driverless raw CI-V alternative). The bridge also supports `wfview`'s built-in `rigctld` server (`127.0.0.1:4533`) as a lightweight fallback mode (without waterfall).
 
 ```mermaid
 flowchart LR
@@ -40,6 +40,7 @@ flowchart LR
 | **ST7701 (RGB Sync)** | DE / VSYNC / HSYNC / PCLK | `GPIO 40` / `GPIO 7` / `GPIO 15` / `GPIO 41` |
 | **ST7701 (16-bit RGB Bus)** | R[0..4] / G[0..5] / B[0..4] | R: `46,3,8,18,17` · G: `14,13,12,11,10,9` · B: `5,45,48,47,21` |
 | **Backlight** | PWM Backlight (Active-High) | `GPIO 6` (LEDC PWM) |
+| **Onboard Status LED** | Breath / Status LED | `GPIO 43` (LEDC PWM) |
 | **I2C Bus (Touch + Expander)** | SDA / SCL | `GPIO 38` / `GPIO 39` |
 | **Touch CST826 (`0x15`)** | Reset / IRQ | PCF8574 `P0` / `P2` |
 | **LCD Power / Reset** | Power / Reset | PCF8574 `P3` / `P4` |
@@ -85,3 +86,10 @@ Lightweight binary framing shared identically over **USB Serial (921600 baud)** 
 2. **Phase 2:** ESP-IDF hardware bring-up on CrowPanel 2.1" (ST7701 RGB, CST826 touch, PCF8574 PTT Hold, PCNT encoder, outer touch ring).
 3. **Phase 3:** Circular LVGL UI + PSRAM Spectrum/Waterfall canvas.
 4. **Phase 4:** Dual-transport USB/Wi-Fi integration, tap-to-tune, and tuning ergonomics polish.
+
+## 7. Reference Documentation
+
+- **Hardware (CrowPanel 2.1" ESP32-S3):** [docs/hardware/CROWPANEL_21_REFERENCE.md](hardware/CROWPANEL_21_REFERENCE.md)
+- **Graphics (ESP-IDF RGB LCD & LVGL):** [docs/graphics/ESP_IDF_LVGL_GUIDE.md](graphics/ESP_IDF_LVGL_GUIDE.md)
+- **`wfview` Integration & External Control:** [docs/wfview/WFVIEW_INTEGRATION.md](wfview/WFVIEW_INTEGRATION.md)
+- **Icom IC-7300 CI-V & `0x27` Scope Protocol:** [docs/wfview/IC7300_CIV_PROTOCOL.md](wfview/IC7300_CIV_PROTOCOL.md)

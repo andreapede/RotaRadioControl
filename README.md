@@ -21,7 +21,13 @@ RotaRadioControl/
 └── docs/           # Technical architecture and protocol documentation
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete hardware pinout, binary framing protocol, and development roadmap.
+## Documentation
+
+- **[Technical Architecture](docs/ARCHITECTURE.md)** — System diagram, binary framing protocol, and development roadmap.
+- **[CrowPanel 2.1" Hardware Reference](docs/hardware/CROWPANEL_21_REFERENCE.md)** — Full pinout, PCF8574 boot sequence, ST7701 timings, CST826/BGR quirks, and official Elecrow datasheet links.
+- **[ESP-IDF & LVGL Graphics Guide](docs/graphics/ESP_IDF_LVGL_GUIDE.md)** — RGB LCD anti-tearing & bounce buffers, PSRAM `sdkconfig`, `lv_canvas` waterfall pipeline, `lv_arc`, and polar touch ring design.
+- **[`wfview` Integration Guide](docs/wfview/WFVIEW_INTEGRATION.md)** — Remote IC-7300 menu settings, Virtual Serial (`com0com`), TCP Server CI-V, and `rigctld` (`:4533`) configuration.
+- **[IC-7300 CI-V & `0x27` Scope Protocol](docs/wfview/IC7300_CIV_PROTOCOL.md)** — CI-V framing, BCD encoding, command table, and 11-division / single-packet `0x27 0x00` spectrum format.
 
 ## Credits & Acknowledgments
 
