@@ -21,8 +21,8 @@ target_bins = 288          # Downsampled pixel width for CrowPanel central water
 max_fps = 15               # Throttle scope stream to ESP32
 
 [transport]
-# USB Serial port to CrowPanel 2.1" ("auto" detects ESP32-S3 USB-Serial/JTAG or CH340/CP210x)
-usb_port = "auto"
+# USB Serial port to CrowPanel 2.1" (set to "auto" to auto-detect ESP32-S3 / CH340 / CP210x)
+usb_port = "COM3"
 usb_baud = 921600
 
 # Wi-Fi TCP fallback server (ESP32 connects here when USB link is absent)
