@@ -95,18 +95,18 @@ Because the corners of a 480×480 square buffer are physically clipped by the ci
 | Radius (`px` from center) | Function | LVGL Implementation |
 | :--- | :--- | :--- |
 | `r = 228 .. 240` | **ON AIR / Status Bezel Ring** | Full-circle `lv_arc` (red glow on PTT Hold, subtle accent on RX, amber on Wi-Fi fallback) |
-| `r = 195 .. 240` | **Outer Capacitive Touch Ring (VFO Tuning)** | Custom touch gesture interceptor using polar angle delta (`atan2f`) |
+| `r = 195 .. 240` | **Outer Capacitive Touch Ring (Value Tuning)** | Custom touch gesture interceptor using polar angle delta (`atan2f`) to adjust the active screen's value |
 | `r = 155 .. 195` | **Top Arc S-Meter / TX Power & Bottom Mode/Step Pills** | `lv_arc` (non-clickable indicator) + compact curved/positioned buttons |
 | `r = 0 .. 155` | **Frequency Readout + Central Spectrum/Waterfall** | High-contrast tabular monospace font + `288 × H` `lv_canvas` |
-| **Overlay Modal** | **AF / RF / SQL / PWR Arc Sliders & Radial Band Wheel** | Temporary `lv_arc` (clickable) or radial button ring (`160m`–`6m`) |
+| **Dedicated Screens** | **AF / RF / SQL / PWR Arc Sliders, Radial Band Wheel, Mode/Step, Link Info** | Switched via **hardware rotary bezel (`PCNT`)**; values edited by outer touch ring or touch controls |
 
 ### Outer Capacitive Touch Ring (`atan2f`) Algorithm
 1. On `TOUCH_DOWN`, compute distance from center `r = hypotf(x - 240, y - 240)`.
-2. If `r >= 195`, capture the gesture as **Ring Tuning** (call `lv_indev_wait_release(indev)` so underlying LVGL buttons never receive spurious clicks) and record `last_angle = atan2f(y - 240, x - 240)`.
+2. If `r >= 195`, capture the gesture as **Value Tuning** (suppress underlying LVGL clicks) and record `last_angle = atan2f(y - 240, x - 240)`.
 3. On each subsequent touch sample while pressed:
    - Compute `delta = cur_angle - last_angle`, wrapping across `±π` (`if (delta > M_PI) delta -= 2*M_PI; if (delta < -M_PI) delta += 2*M_PI;`).
    - Accumulate `angle_accum += delta`.
-   - For every threshold step (e.g., `6°–10°` per detent), emit a `+1` or `-1` tuning step multiplied by the active step (`10 Hz`, `100 Hz`, `1 kHz`, `10 kHz`) — identical to the physical PCNT rotary encoder.
+   - For every fine threshold step (e.g., `8°` per detent), emit a `+1` or `-1` value delta for the active screen. The **hardware rotary bezel (`PCNT`)** cycles between screens/menus.
 
 ### `lv_arc` Guidelines
 - **S-Meter / TX Power Meter:** Disable clickability (`lv_obj_remove_flag(arc, LV_OBJ_FLAG_CLICKABLE)`), hide knob (`lv_obj_remove_style(arc, NULL, LV_PART_KNOB)`), and configure start/end angles (e.g., `205°` to `335°` across the top rim).

@@ -80,11 +80,11 @@ int32_t encoder_input_get_delta(void)
         return 0;
     }
 
-    /* EC28A typically produces 4 quadrature edges per detent */
+    /* EC28A typically produces 4 quadrature edges per detent (negated to match CW=+1) */
     int diff = count - s_last_count;
-    int32_t detents = diff / 4;
+    int32_t detents = -(diff / 4);
     if (detents != 0) {
-        s_last_count += detents * 4;
+        s_last_count -= detents * 4;
         /* Keep counter well away from 16-bit limits */
         if (s_last_count > 16000 || s_last_count < -16000) {
             pcnt_unit_clear_count(s_pcnt_unit);

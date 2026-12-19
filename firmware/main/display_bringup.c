@@ -28,7 +28,7 @@ static int32_t s_ring_delta_accum = 0;
 static bool s_ring_active = false;
 static float s_ring_last_angle = 0.0f;
 static float s_ring_angle_accum = 0.0f;
-static const float RING_DETENT_RAD = (8.0f * (float)M_PI / 180.0f); /* 8 deg / detent */
+static const float RING_DETENT_RAD = (8.0f * (float)M_PI / 180.0f); /* 8 deg / value detent */
 
 static touch_diag_t s_diag = {0};
 

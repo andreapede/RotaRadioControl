@@ -75,10 +75,11 @@ Lightweight binary framing shared identically over **USB Serial (921600 baud)** 
 
 ## 5. UI & Interaction Design (480×480 Circular LVGL)
 
-- **Outer Touch Ring (`r = 195..240 px`):** capacitive circular tuning ring using polar angle delta (`atan2`), sharing the active step multiplier (`10 Hz` / `100 Hz` / `1 kHz` / `10 kHz`) with the physical rotary encoder.
+- **Hardware Rotary Bezel Ring (`EC28A` / `PCNT`):** cycles between HMI menus/screens (`VFO & SCOPE`, `LEVELS`, `BAND`, `MODE & STEP`, `LINK / STATUS`).
+- **Outer Touch Ring (`r = 195..240 px`):** capacitive circular tuning ring using polar angle delta (`atan2`) to adjust the active screen's value (VFO frequency with active step multiplier on `VFO & SCOPE`, `AF`/`RF`/`SQL`/`PWR` level on `LEVELS`, band/mode on their respective screens).
 - **Physical Knob Push (`PCF8574 P5`):** exclusively bound to **PTT Hold** regardless of press duration.
-- **Central Spectrum + Waterfall:** RGB565 `lv_canvas` in PSRAM with `wfview`-style color LUT and optional tap-to-tune.
-- **Touch Controls:** radial band selector (`160m`–`6m`), mode & step selector, and dedicated circular arc overlays for `AF`, `RF`, `SQL`, and `PWR`.
+- **Central Spectrum + Waterfall:** RGB565 `lv_canvas` in PSRAM (`288×150`) with `wfview`-style color LUT and optional tap-to-tune.
+- **Touch Controls:** radial band selector (`160m`–`6m`), mode & step selector, and dedicated circular arc sliders for `AF`, `RF`, `SQL`, and `PWR`.
 
 ## 6. Development Roadmap
 

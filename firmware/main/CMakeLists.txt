@@ -4,6 +4,8 @@ idf_component_register(
         "pcf8574.c"
         "encoder_input.c"
         "display_bringup.c"
+        "waterfall.c"
+        "ui_hmi.c"
     INCLUDE_DIRS
         "."
     REQUIRES
