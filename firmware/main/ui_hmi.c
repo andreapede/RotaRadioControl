@@ -512,6 +512,29 @@ static void smeter_units_label(int val, char *buf, size_t len)
 /* =========================================================================
  * Event Callbacks
  * ========================================================================= */
+
+/* Jump directly to another screen (touch shortcuts) */
+static void goto_page(ui_page_t page)
+{
+    s_active_page = page;
+    refresh_page_visibility();
+}
+
+/* Daily quick-cycle subset for the MODE pill: USB -> LSB -> CW.
+ * Indices into s_modes; the full mode set stays on the MODE & STEP page. */
+static const int s_quick_modes[] = {1, 0, 2}; /* USB, LSB, CW */
+#define NUM_QUICK_MODES ((int)(sizeof(s_quick_modes) / sizeof(s_quick_modes[0])))
+
+static void mode_quick_cycle(void)
+{
+    int pos = -1;
+    for (int i = 0; i < NUM_QUICK_MODES; i++) {
+        if (s_quick_modes[i] == s_mode_idx) { pos = i; break; }
+    }
+    pos = (pos + 1) % NUM_QUICK_MODES;
+    s_mode_idx = s_quick_modes[pos];
+}
+
 static void vfoab_pill_cb(lv_event_t *e)
 {
     (void)e;
@@ -541,12 +564,29 @@ static void step_pill_cb(lv_event_t *e)
     refresh_bezel_ticks();
 }
 
+/* Quick tap: cycle the daily subset USB -> LSB -> CW.
+ * Guarded: ignores stray clicks delivered after a long-press page jump. */
 static void mode_pill_cb(lv_event_t *e)
 {
     (void)e;
-    s_mode_idx = (s_mode_idx + 1) % NUM_MODES;
+    if (s_active_page != UI_PAGE_VFO) return;
+    mode_quick_cycle();
     refresh_vfo_widgets();
     refresh_mode_step_widgets();
+}
+
+/* Long press on MODE: jump to the full mode selection (MODE & STEP page) */
+static void mode_pill_long_cb(lv_event_t *e)
+{
+    (void)e;
+    goto_page(UI_PAGE_MODE_STEP);
+}
+
+/* Quick tap on the MHz digits: shortcut straight to band selection */
+static void vfo_digits_cb(lv_event_t *e)
+{
+    (void)e;
+    goto_page(UI_PAGE_BAND);
 }
 
 static void wf_tap_cb(lv_event_t *e)
@@ -648,7 +688,8 @@ static lv_obj_t *make_page(lv_obj_t *parent)
 
 /* Compact pill factory for the VFO row */
 static lv_obj_t *make_vfo_pill(lv_obj_t *parent, int32_t cx, int32_t w,
-                               lv_color_t border, lv_event_cb_t cb)
+                               lv_color_t border, lv_event_cb_t cb,
+                               lv_event_code_t ev)
 {
     lv_obj_t *b = lv_button_create(parent);
     lv_obj_set_size(b, w, 26);
@@ -657,7 +698,7 @@ static lv_obj_t *make_vfo_pill(lv_obj_t *parent, int32_t cx, int32_t w,
     lv_obj_set_style_bg_color(b, lv_color_hex(0x1E293B), 0);
     lv_obj_set_style_border_width(b, 1, 0);
     lv_obj_set_style_border_color(b, border, 0);
-    lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(b, cb, ev, NULL);
     return b;
 }
 
@@ -699,6 +740,9 @@ static void build_page_vfo(lv_obj_t *parent)
     lv_obj_set_style_text_font(s_vfo_lbl, &lv_font_montserrat_36, 0);
     lv_obj_set_style_text_color(s_vfo_lbl, lv_color_hex(0xF8FAFC), 0);
     lv_obj_align(s_vfo_lbl, LV_ALIGN_CENTER, 0, -92);
+    /* Quick tap on the MHz digits jumps to band selection */
+    lv_obj_add_flag(s_vfo_lbl, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(s_vfo_lbl, vfo_digits_cb, LV_EVENT_CLICKED, NULL);
 
     /* Tx frequency line (visible only when SPLIT is engaged) */
     s_split_tx_lbl = lv_label_create(p);
@@ -709,24 +753,25 @@ static void build_page_vfo(lv_obj_t *parent)
     lv_obj_add_flag(s_split_tx_lbl, LV_OBJ_FLAG_HIDDEN);
 
     /* VFO row: [A/B] [MODE] [STEP] [SPLIT] — radio-style quick pills */
-    lv_obj_t *ab_btn = make_vfo_pill(p, -132, 56, lv_color_hex(0xA78BFA), vfoab_pill_cb);
+    lv_obj_t *ab_btn = make_vfo_pill(p, -132, 56, lv_color_hex(0xA78BFA), vfoab_pill_cb, LV_EVENT_CLICKED);
     s_vfoab_lbl = lv_label_create(ab_btn);
     lv_label_set_text(s_vfoab_lbl, "A");
     lv_obj_set_style_text_font(s_vfoab_lbl, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(s_vfoab_lbl, lv_color_hex(0xA78BFA), 0);
     lv_obj_center(s_vfoab_lbl);
 
-    lv_obj_t *mode_btn = make_vfo_pill(p, -57, 78, lv_color_hex(0x0EA5E9), mode_pill_cb);
+    lv_obj_t *mode_btn = make_vfo_pill(p, -57, 78, lv_color_hex(0x0EA5E9), mode_pill_cb, LV_EVENT_SHORT_CLICKED);
+    lv_obj_add_event_cb(mode_btn, mode_pill_long_cb, LV_EVENT_LONG_PRESSED, NULL);
     s_mode_pill_lbl = lv_label_create(mode_btn);
     lv_obj_set_style_text_font(s_mode_pill_lbl, &lv_font_montserrat_14, 0);
     lv_obj_center(s_mode_pill_lbl);
 
-    lv_obj_t *step_btn = make_vfo_pill(p, 29, 78, lv_color_hex(0xF59E0B), step_pill_cb);
+    lv_obj_t *step_btn = make_vfo_pill(p, 29, 78, lv_color_hex(0xF59E0B), step_pill_cb, LV_EVENT_CLICKED);
     s_step_pill_lbl = lv_label_create(step_btn);
     lv_obj_set_style_text_font(s_step_pill_lbl, &lv_font_montserrat_14, 0);
     lv_obj_center(s_step_pill_lbl);
 
-    s_split_pill = make_vfo_pill(p, 118, 84, lv_color_hex(0xF59E0B), split_pill_cb);
+    s_split_pill = make_vfo_pill(p, 118, 84, lv_color_hex(0xF59E0B), split_pill_cb, LV_EVENT_CLICKED);
     lv_obj_t *split_lbl = lv_label_create(s_split_pill);
     lv_label_set_text(split_lbl, "SPLIT");
     lv_obj_set_style_text_font(split_lbl, &lv_font_montserrat_14, 0);
