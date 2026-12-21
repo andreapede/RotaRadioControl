@@ -27,6 +27,13 @@ A physical rotary knob and circular touchscreen HMI controller with **real-time 
 | ![Mode & Step](docs/images/screen_04_mode_step.png) | ![Cond & Func](docs/images/screen_05_cond.png) | ![Link & Diagnostics](docs/images/screen_06_link.png) |
 | Direct selection for `LSB/USB/CW/AM/FM/RTTY/DATA` and tuning step (`10 Hz`–`10 kHz`). | Tap to select, ring to cycle: preamp, attenuator, noise blanker, noise reducer, compressor and panel lock. | Bridge/Wi-Fi status, free PSRAM, `PCNT`/touch ring counters, PTT / SPLIT / LOCK state. |
 
+### TX-Tune Mode (Split)
+
+| TX-Tune (long-press the amber Tx line) |
+| :---: |
+| ![TX-Tune Mode](docs/images/screen_07_tx_tune.png) |
+| With `SPLIT` on, **long-press the amber Tx line** to enter TX-tune: the touch ring edits the **absolute Tx frequency** (big readout, step digit in amber) while `Rx` stays fixed on the side line with the live offset; the badge turns amber `TX-TUNE`. |
+
 ## Repository Structure
 
 ```text
