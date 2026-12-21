@@ -58,6 +58,7 @@ static int64_t s_vfo_a_hz = 14074000;   /* VFO A (default Rx) */
 static int64_t s_vfo_b_hz = 14077000;   /* VFO B (default +3 kHz, used as Tx when SPLIT) */
 static int s_vfo_sel = 0;               /* 0 = A active, 1 = B active */
 static bool s_split = false;            /* SPLIT on: Tx uses the other VFO */
+static bool s_tx_tune = false;          /* TX-tune mode: ring edits absolute Tx freq, Rx fixed */
 static bool s_lock = false;             /* Panel lock: ignores ring & tap-to-tune */
 static int s_band_idx = 4; /* 20m */
 static int s_mode_idx = 1; /* USB */
@@ -89,6 +90,20 @@ static void vfo_set_active_hz(int64_t hz)
     if (hz > 74800000) hz = 74800000;
     if (s_vfo_sel) s_vfo_b_hz = hz;
     else s_vfo_a_hz = hz;
+}
+
+/* The Tx VFO while SPLIT is on is the *inactive* one (active = Rx). */
+static int64_t vfo_inactive_hz(void)
+{
+    return s_vfo_sel ? s_vfo_a_hz : s_vfo_b_hz;
+}
+
+static void vfo_set_inactive_hz(int64_t hz)
+{
+    if (hz < 30000) hz = 30000;
+    if (hz > 74800000) hz = 74800000;
+    if (s_vfo_sel) s_vfo_a_hz = hz;
+    else s_vfo_b_hz = hz;
 }
 
 /* =========================================================================
@@ -289,6 +304,9 @@ static void refresh_badge(void)
     if (s_ptt) {
         snprintf(buf, sizeof(buf), "ON AIR");
         color = lv_color_hex(0xEF4444);
+    } else if (s_tx_tune && s_split) {
+        snprintf(buf, sizeof(buf), "TX-TUNE");
+        color = lv_color_hex(0xF59E0B);
     } else {
         snprintf(buf, sizeof(buf), "RX%s%s",
                  s_split ? " | SPLIT" : "",
@@ -303,7 +321,10 @@ static void refresh_badge(void)
 static void refresh_vfo_widgets(void)
 {
     char fbuf[48];
-    format_freq_highlighted(vfo_active_hz(), s_step_idx, fbuf, sizeof(fbuf));
+    /* In TX-tune mode the big readout shows the Tx frequency being set;
+     * otherwise it shows the active (Rx) VFO. */
+    int64_t big_hz = (s_tx_tune && s_split) ? vfo_inactive_hz() : vfo_active_hz();
+    format_freq_highlighted(big_hz, s_step_idx, fbuf, sizeof(fbuf));
     if (s_vfo_lbl) lv_label_set_text(s_vfo_lbl, fbuf);
     if (s_mode_pill_lbl) lv_label_set_text(s_mode_pill_lbl, s_modes[s_mode_idx]);
     if (s_step_pill_lbl) lv_label_set_text(s_step_pill_lbl, s_step_labels[s_step_idx]);
@@ -330,10 +351,17 @@ static void refresh_vfo_widgets(void)
             int64_t tx_hz = s_vfo_sel ? s_vfo_a_hz : s_vfo_b_hz;
             int64_t rx_hz = vfo_active_hz();
             double delta_khz = (double)(tx_hz - rx_hz) / 1000.0;
-            format_freq_mhz(tx_hz, fbuf, sizeof(fbuf));
-            snprintf(dbuf, sizeof(dbuf), "%+.1f kHz", delta_khz);
-            /* Tx absolute freq in amber, split offset (delta) highlighted brighter */
-            snprintf(tbuf, sizeof(tbuf), "TX #f59e0b %s#  #fcd34d %s#", fbuf, dbuf);
+            if (s_tx_tune) {
+                /* TX-tune: big readout is Tx, so this line shows the fixed Rx + delta */
+                format_freq_mhz(rx_hz, fbuf, sizeof(fbuf));
+                snprintf(dbuf, sizeof(dbuf), "%+.1f kHz", delta_khz);
+                snprintf(tbuf, sizeof(tbuf), "RX #7dd3fc %s#  #fcd34d %s#", fbuf, dbuf);
+            } else {
+                format_freq_mhz(tx_hz, fbuf, sizeof(fbuf));
+                snprintf(dbuf, sizeof(dbuf), "%+.1f kHz", delta_khz);
+                /* Tx absolute freq in amber, split offset (delta) highlighted brighter */
+                snprintf(tbuf, sizeof(tbuf), "TX #f59e0b %s#  #fcd34d %s#", fbuf, dbuf);
+            }
             lv_label_set_text(s_split_tx_lbl, tbuf);
             lv_obj_remove_flag(s_split_tx_lbl, LV_OBJ_FLAG_HIDDEN);
         } else {
@@ -520,6 +548,7 @@ static void smeter_units_label(int val, char *buf, size_t len)
 /* Jump directly to another screen (touch shortcuts) */
 static void goto_page(ui_page_t page)
 {
+    if (s_tx_tune) { s_tx_tune = false; refresh_vfo_widgets(); } /* navigation exits TX-tune */
     s_active_page = page;
     refresh_page_visibility();
 }
@@ -543,6 +572,7 @@ static void vfoab_pill_cb(lv_event_t *e)
 {
     (void)e;
     s_vfo_sel ^= 1;
+    s_tx_tune = false; /* swapping VFOs exits TX-tune to avoid ambiguity */
     refresh_vfo_widgets();
     refresh_bezel_visual(); /* bezel tint + tick spokes follow the new VFO */
 }
@@ -553,6 +583,7 @@ static void split_pill_cb(lv_event_t *e)
 {
     (void)e;
     s_split = !s_split;
+    if (!s_split) s_tx_tune = false; /* split off -> leave TX-tune */
     if (s_split && s_vfo_a_hz == s_vfo_b_hz) {
         /* Give Tx VFO a sensible default offset when both are identical */
         if (s_vfo_sel) s_vfo_a_hz += SPLIT_OFFSET_HZ;
@@ -571,6 +602,18 @@ static void split_pill_long_cb(lv_event_t *e)
     int64_t rx_hz = vfo_active_hz();
     if (s_vfo_sel) s_vfo_a_hz = rx_hz + SPLIT_OFFSET_HZ; /* A is the Tx VFO */
     else s_vfo_b_hz = rx_hz + SPLIT_OFFSET_HZ;           /* B is the Tx VFO */
+    refresh_vfo_widgets();
+}
+
+/* Long press on the amber Tx/Rx line: toggle TX-tune mode.
+ * In TX-tune the touch ring edits the absolute Tx frequency while the Rx
+ * VFO stays put; the big readout shows Tx and the side line shows Rx+delta.
+ * Exit: long-press again, change page, swap A/B, toggle split off, or PTT. */
+static void tx_tune_long_cb(lv_event_t *e)
+{
+    (void)e;
+    if (!s_split || s_lock) return; /* TX-tune needs split on and an unlocked panel */
+    s_tx_tune = !s_tx_tune;
     refresh_vfo_widgets();
 }
 
@@ -611,6 +654,7 @@ static void vfo_digits_cb(lv_event_t *e)
 static void wf_tap_cb(lv_event_t *e)
 {
     if (s_lock) return; /* Panel lock: ignore tap-to-tune */
+    if (s_tx_tune) return; /* TX-tune: spectrum tap-to-tune disabled (Rx is the reference) */
 
     lv_indev_t *indev = lv_indev_active();
     if (!indev || !s_wf_obj) return;
@@ -780,7 +824,8 @@ static void build_page_vfo(lv_obj_t *parent)
     lv_obj_add_flag(s_split_tx_lbl, LV_OBJ_FLAG_HIDDEN);
     /* Tapping the amber Tx line inverts Rx/Tx (same as the A/B pill) */
     lv_obj_add_flag(s_split_tx_lbl, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(s_split_tx_lbl, vfoab_pill_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(s_split_tx_lbl, vfoab_pill_cb, LV_EVENT_SHORT_CLICKED, NULL);
+    lv_obj_add_event_cb(s_split_tx_lbl, tx_tune_long_cb, LV_EVENT_LONG_PRESSED, NULL);
 
     /* VFO row: [A/B] [MODE] [STEP] [SPLIT] — radio-style quick pills */
     lv_obj_t *ab_btn = make_vfo_pill(p, -132, 56, lv_color_hex(0xA78BFA), vfoab_pill_cb, LV_EVENT_CLICKED);
@@ -1101,6 +1146,7 @@ void ui_hmi_init(void)
 void ui_hmi_ring_step(int32_t delta)
 {
     if (delta == 0) return;
+    if (s_tx_tune) { s_tx_tune = false; refresh_vfo_widgets(); } /* page change exits TX-tune */
     int next = ((int)s_active_page + (int)delta) % (int)UI_PAGE_COUNT;
     if (next < 0) next += (int)UI_PAGE_COUNT;
     s_active_page = (ui_page_t)next;
@@ -1113,17 +1159,24 @@ void ui_hmi_encoder_step(int32_t delta)
     if (delta == 0) return;
 
     switch (s_active_page) {
-    case UI_PAGE_VFO:
+    case UI_PAGE_VFO: {
         if (s_lock) {
             /* Panel lock engaged: tuning ignored, badge already shows LOCK */
             return;
         }
-        vfo_set_active_hz(vfo_active_hz() + (int64_t)delta * s_steps_hz[s_step_idx]);
+        bool tune_tx = (s_tx_tune && s_split);
+        if (tune_tx) {
+            /* TX-tune: ring edits the absolute Tx frequency, Rx untouched */
+            vfo_set_inactive_hz(vfo_inactive_hz() + (int64_t)delta * s_steps_hz[s_step_idx]);
+        } else {
+            vfo_set_active_hz(vfo_active_hz() + (int64_t)delta * s_steps_hz[s_step_idx]);
+        }
         s_bezel_angle_deg = fmodf(s_bezel_angle_deg + (float)delta * 8.0f + 360.0f, 360.0f);
-        sync_band_from_freq(vfo_active_hz());
+        sync_band_from_freq(tune_tx ? vfo_inactive_hz() : vfo_active_hz());
         refresh_bezel_ticks();
         refresh_vfo_widgets();
         break;
+    }
 
     case UI_PAGE_LEVELS: {
         int v = s_level_vals[s_active_level] + (int)(delta * 2);
@@ -1168,9 +1221,11 @@ void ui_hmi_encoder_step(int32_t delta)
 
 void ui_hmi_set_ptt(bool active)
 {
+    if (active) s_tx_tune = false; /* transmitting: leave TX-tune */
     s_ptt = active;
     refresh_bezel_visual();
     refresh_badge();
+    refresh_vfo_widgets(); /* restore big readout if TX-tune was cleared */
 
     if (s_smeter_arc && s_smeter_lbl) {
         if (active) {
