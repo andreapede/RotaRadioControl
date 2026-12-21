@@ -543,15 +543,30 @@ static void vfoab_pill_cb(lv_event_t *e)
     refresh_bezel_visual(); /* bezel tint + tick spokes follow the new VFO */
 }
 
+#define SPLIT_OFFSET_HZ 3000 /* Standard smart TX offset from RX */
+
 static void split_pill_cb(lv_event_t *e)
 {
     (void)e;
     s_split = !s_split;
     if (s_split && s_vfo_a_hz == s_vfo_b_hz) {
         /* Give Tx VFO a sensible default offset when both are identical */
-        if (s_vfo_sel) s_vfo_a_hz += 3000;
-        else s_vfo_b_hz += 3000;
+        if (s_vfo_sel) s_vfo_a_hz += SPLIT_OFFSET_HZ;
+        else s_vfo_b_hz += SPLIT_OFFSET_HZ;
     }
+    refresh_vfo_widgets();
+}
+
+/* Long press on SPLIT: smart split handling.
+ * - Split OFF -> engage it (quick split with the standard offset)
+ * - Split ON  -> reset the VFO difference: Tx := Rx + standard offset */
+static void split_pill_long_cb(lv_event_t *e)
+{
+    (void)e;
+    s_split = true;
+    int64_t rx_hz = vfo_active_hz();
+    if (s_vfo_sel) s_vfo_a_hz = rx_hz + SPLIT_OFFSET_HZ; /* A is the Tx VFO */
+    else s_vfo_b_hz = rx_hz + SPLIT_OFFSET_HZ;           /* B is the Tx VFO */
     refresh_vfo_widgets();
 }
 
@@ -759,6 +774,9 @@ static void build_page_vfo(lv_obj_t *parent)
     lv_obj_set_style_text_color(s_split_tx_lbl, lv_color_hex(0xF8FAFC), 0);
     lv_obj_align(s_split_tx_lbl, LV_ALIGN_CENTER, 0, -56);
     lv_obj_add_flag(s_split_tx_lbl, LV_OBJ_FLAG_HIDDEN);
+    /* Tapping the amber Tx line inverts Rx/Tx (same as the A/B pill) */
+    lv_obj_add_flag(s_split_tx_lbl, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(s_split_tx_lbl, vfoab_pill_cb, LV_EVENT_CLICKED, NULL);
 
     /* VFO row: [A/B] [MODE] [STEP] [SPLIT] — radio-style quick pills */
     lv_obj_t *ab_btn = make_vfo_pill(p, -132, 56, lv_color_hex(0xA78BFA), vfoab_pill_cb, LV_EVENT_CLICKED);
@@ -779,7 +797,8 @@ static void build_page_vfo(lv_obj_t *parent)
     lv_obj_set_style_text_font(s_step_pill_lbl, &lv_font_montserrat_14, 0);
     lv_obj_center(s_step_pill_lbl);
 
-    s_split_pill = make_vfo_pill(p, 118, 84, lv_color_hex(0xF59E0B), split_pill_cb, LV_EVENT_CLICKED);
+    s_split_pill = make_vfo_pill(p, 118, 84, lv_color_hex(0xF59E0B), split_pill_cb, LV_EVENT_SHORT_CLICKED);
+    lv_obj_add_event_cb(s_split_pill, split_pill_long_cb, LV_EVENT_LONG_PRESSED, NULL);
     lv_obj_t *split_lbl = lv_label_create(s_split_pill);
     lv_label_set_text(split_lbl, "SPLIT");
     lv_obj_set_style_text_font(split_lbl, &lv_font_montserrat_14, 0);
