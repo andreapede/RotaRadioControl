@@ -13,12 +13,13 @@ typedef enum {
     UI_PAGE_LEVELS,
     UI_PAGE_BAND,
     UI_PAGE_MODE_STEP,
+    UI_PAGE_COND,
     UI_PAGE_LINK,
     UI_PAGE_COUNT
 } ui_page_t;
 
 /**
- * @brief Build all 5 circular HMI pages + global bezel & page indicator.
+ * @brief Build all 6 circular HMI pages + global bezel & page indicator.
  *
  * Must be called while holding the LVGL port lock.
  */
