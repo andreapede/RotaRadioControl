@@ -9,7 +9,7 @@ A physical rotary knob and circular touchscreen HMI controller with **real-time 
   - **Outer capacitive touch ring (`r = 195..240 px`)**: tunes the active screen's value (VFO frequency with amber highlighted digit & rotating bezel ticks, analog levels, band, or mode).
 - **Dedicated Hardware PTT Hold**: pressing the physical rotary knob (`PCF8574 P5`) is exclusively bound to Transmit (PTT Hold), with a red ON AIR bezel indicator, TX Power meter, and a bridge-side safety watchdog.
 - **Central Spectrum & Waterfall**: live Icom CI-V `0x27 0x00` scope stream forwarded by `wfview` (Virtual Serial Port via `com0com`), downsampled by the bridge and rendered on an RGB565 `lv_canvas` in PSRAM (with tap-to-tune support).
-- **Full IC-7300 Control**: VFO A/B swap, **SPLIT** with TX frequency line, **LOCK**, radial band selector (`160m`–`6m`) with automatic band tracking while tuning, operating modes (`LSB/USB/CW/AM/FM/RTTY/DATA`), analog levels (`AF`, `RF`, `SQL`, `PWR`), a **COND & FUNC** page (`P.AMP`, `ATT −10/−20/−30 dB`, `NB`, `NR`, `COMP`), and an arc S-Meter with real S-units (`S0`–`S9`, `S9+10`–`S9+40`) that becomes a TX power meter on PTT.
+- **Full IC-7300 Control**: VFO A/B swap — the graphic bezel ring, its rotating ticks and the `A/B` button all change colour with the active VFO (cyan family for **A**, violet for **B**) so the tuned VFO is obvious at a glance — **SPLIT** with TX frequency line, **LOCK**, radial band selector (`160m`–`6m`) with automatic band tracking while tuning, operating modes (`LSB/USB/CW/AM/FM/RTTY/DATA`), analog levels (`AF`, `RF`, `SQL`, `PWR`), a **COND & FUNC** page (`P.AMP`, `ATT −10/−20/−30 dB`, `NB`, `NR`, `COMP`), and an arc S-Meter with real S-units (`S0`–`S9`, `S9+10`–`S9+40`) that becomes a TX power meter on PTT.
 - **Dual-Transport Link**: **USB Serial (priority)** for low-latency data + power over a single cable, with automatic **Wi-Fi TCP fallback**.
 
 ## Current HMI Screens (480×480 Round)
@@ -17,7 +17,7 @@ A physical rotary knob and circular touchscreen HMI controller with **real-time 
 | VFO & Scope | Levels (AF / RF / SQL / PWR) | Band Selector (IARU Region 1) |
 | :---: | :---: | :---: |
 | ![VFO & Scope](docs/images/screen_01_vfo_scope.png) | ![Levels](docs/images/screen_02_levels.png) | ![Band Selector](docs/images/screen_03_band.png) |
-| Thick dark-blue bezel with rotating cyan ticks (density scales with step), amber highlighted digit, `A/B`·`MODE`·`STEP`·`SPLIT` quick pills, S-Meter arc with S-units & PSRAM waterfall. | Circular arc slider and quick-select pills for `AF`, `RF`, `SQL`, and `PWR`. | Radial `160m`–`6m` wheel with active band and frequency limits at center. |
+| Thick bezel with rotating ticks (density scales with step; cyan for VFO A, violet for VFO B), amber highlighted digit, `A/B`·`MODE`·`STEP`·`SPLIT` quick pills, S-Meter arc with S-units & PSRAM waterfall. | Circular arc slider and quick-select pills for `AF`, `RF`, `SQL`, and `PWR`. | Radial `160m`–`6m` wheel with active band and frequency limits at center. |
 
 | Mode & Tuning Step | Cond & Func (P.AMP / ATT / NB / NR / COMP / LOCK) | Link & Diagnostics |
 | :---: | :---: | :---: |

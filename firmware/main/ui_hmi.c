@@ -181,8 +181,11 @@ static void refresh_bezel_ticks(void)
 
         lv_line_set_points(s_tick_lines[i], s_tick_pts[i], 2);
         lv_obj_set_style_line_width(s_tick_lines[i], major ? 3 : 2, 0);
+        /* Tick spokes follow the active VFO accent: cyan for A, violet for B */
+        uint32_t major_col = s_vfo_sel ? 0xC4B5FD : 0x7DD3FC;
+        uint32_t minor_col = s_vfo_sel ? 0xA78BFA : 0x0EA5E9;
         lv_obj_set_style_line_color(s_tick_lines[i],
-                                    major ? lv_color_hex(0x7DD3FC) : lv_color_hex(0x0EA5E9), 0);
+                                    lv_color_hex(major ? major_col : minor_col), 0);
         lv_obj_remove_flag(s_tick_lines[i], LV_OBJ_FLAG_HIDDEN);
     }
 }
@@ -199,18 +202,21 @@ static void refresh_bezel_visual(void)
         lv_obj_set_style_arc_color(s_bezel_arc, lv_color_hex(0xEF4444), LV_PART_INDICATOR);
         lv_arc_set_angles(s_bezel_arc, 0, 360);
     } else if (s_active_page == UI_PAGE_VFO) {
-        /* Solid thick dark-blue bezel ring; rotating cyan spokes overlay it */
+        /* Solid thick bezel ring; rotating spokes overlay it.
+         * Ring tint follows the active VFO: dark-blue for A, dark-violet for B. */
+        uint32_t ring = s_vfo_sel ? 0x4C1D95 : 0x0C4A6E;
         lv_obj_set_style_arc_width(s_bezel_arc, 18, LV_PART_MAIN);
         lv_obj_set_style_arc_width(s_bezel_arc, 18, LV_PART_INDICATOR);
-        lv_obj_set_style_arc_color(s_bezel_arc, lv_color_hex(0x0C4A6E), LV_PART_MAIN);
-        lv_obj_set_style_arc_color(s_bezel_arc, lv_color_hex(0x0C4A6E), LV_PART_INDICATOR);
+        lv_obj_set_style_arc_color(s_bezel_arc, lv_color_hex(ring), LV_PART_MAIN);
+        lv_obj_set_style_arc_color(s_bezel_arc, lv_color_hex(ring), LV_PART_INDICATOR);
         lv_arc_set_angles(s_bezel_arc, 0, 360);
     } else {
-        /* Subtle 10 px ring on secondary menu screens */
+        /* Subtle 10 px ring on secondary menu screens, VFO-accented */
+        uint32_t accent = s_vfo_sel ? 0xA78BFA : 0x0EA5E9;
         lv_obj_set_style_arc_width(s_bezel_arc, 10, LV_PART_MAIN);
         lv_obj_set_style_arc_width(s_bezel_arc, 10, LV_PART_INDICATOR);
         lv_obj_set_style_arc_color(s_bezel_arc, lv_color_hex(0x1E293B), LV_PART_MAIN);
-        lv_obj_set_style_arc_color(s_bezel_arc, lv_color_hex(0x0EA5E9), LV_PART_INDICATOR);
+        lv_obj_set_style_arc_color(s_bezel_arc, lv_color_hex(accent), LV_PART_INDICATOR);
         lv_arc_set_angles(s_bezel_arc, 0, 360);
     }
     refresh_bezel_ticks();
@@ -302,13 +308,19 @@ static void refresh_vfo_widgets(void)
     if (s_mode_pill_lbl) lv_label_set_text(s_mode_pill_lbl, s_modes[s_mode_idx]);
     if (s_step_pill_lbl) lv_label_set_text(s_step_pill_lbl, s_step_labels[s_step_idx]);
 
+    /* A/B pill matches the bezel accent so the active VFO is obvious
+     * at a glance: cyan family for A, violet for B. */
+    uint32_t pill_border = s_vfo_sel ? 0xA78BFA : 0x0EA5E9;
+    uint32_t pill_text = s_vfo_sel ? 0xA78BFA : 0x38BDF8;
     if (s_vfoab_lbl) lv_label_set_text(s_vfoab_lbl, s_vfo_sel ? "B" : "A");
     if (s_vfoab_pill) {
         lv_obj_set_style_bg_color(s_vfoab_pill,
                                   lv_color_hex(0x1E293B), 0);
         lv_obj_set_style_border_color(s_vfoab_pill,
-                                      lv_color_hex(0xA78BFA), 0);
+                                      lv_color_hex(pill_border), 0);
     }
+    if (s_vfoab_lbl) lv_obj_set_style_text_color(s_vfoab_lbl,
+                                                 lv_color_hex(pill_text), 0);
 
     if (s_split_tx_lbl) {
         if (s_split) {
@@ -505,6 +517,7 @@ static void vfoab_pill_cb(lv_event_t *e)
     (void)e;
     s_vfo_sel ^= 1;
     refresh_vfo_widgets();
+    refresh_bezel_visual(); /* bezel tint + tick spokes follow the new VFO */
 }
 
 static void split_pill_cb(lv_event_t *e)
