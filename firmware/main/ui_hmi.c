@@ -636,6 +636,14 @@ static void band_btn_cb(lv_event_t *e)
     }
 }
 
+/* Press the selected-band centre (band label + IARU range) to return
+ * to the main VFO screen. */
+static void band_center_cb(lv_event_t *e)
+{
+    (void)e;
+    goto_page(UI_PAGE_VFO);
+}
+
 static void mode_btn_cb(lv_event_t *e)
 {
     int idx = (int)(intptr_t)lv_event_get_user_data(e);
@@ -860,6 +868,12 @@ static void build_page_band(lv_obj_t *parent)
     lv_obj_set_style_text_color(s_band_range_lbl, lv_color_hex(0x38BDF8), 0);
     lv_obj_set_style_text_align(s_band_range_lbl, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(s_band_range_lbl, LV_ALIGN_CENTER, 0, 34);
+
+    /* Centre cluster doubles as a "back to VFO" shortcut */
+    lv_obj_add_flag(s_band_center_lbl, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(s_band_center_lbl, band_center_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_flag(s_band_range_lbl, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(s_band_range_lbl, band_center_cb, LV_EVENT_CLICKED, NULL);
 
     const float r = 128.0f;
     for (int i = 0; i < NUM_BANDS; i++) {
