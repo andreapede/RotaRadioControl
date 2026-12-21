@@ -5,11 +5,11 @@ A physical rotary knob and circular touchscreen HMI controller with **real-time 
 ## Key Features
 
 - **Intuitive Dual-Ring Control** with selectable tuning step (`10 Hz`, `100 Hz`, `1 kHz`, `10 kHz`):
-  - **Hardware rotary bezel (`EC28A` / `PCNT`)**: switches cleanly between the 5 HMI screens.
+  - **Hardware rotary bezel (`EC28A` / `PCNT`)**: switches cleanly between the 6 HMI screens.
   - **Outer capacitive touch ring (`r = 195..240 px`)**: tunes the active screen's value (VFO frequency with amber highlighted digit & rotating bezel ticks, analog levels, band, or mode).
 - **Dedicated Hardware PTT Hold**: pressing the physical rotary knob (`PCF8574 P5`) is exclusively bound to Transmit (PTT Hold), with a red ON AIR bezel indicator, TX Power meter, and a bridge-side safety watchdog.
 - **Central Spectrum & Waterfall**: live Icom CI-V `0x27 0x00` scope stream forwarded by `wfview` (Virtual Serial Port via `com0com`), downsampled by the bridge and rendered on an RGB565 `lv_canvas` in PSRAM (with tap-to-tune support).
-- **Full IC-7300 Control**: VFO A/B, radial band selector (`160m`–`6m`), operating modes (`LSB/USB/CW/AM/FM/RTTY/DATA`), analog levels (`AF`, `RF`, `SQL`, `PWR`), and arc S-Meter / TX Power meter.
+- **Full IC-7300 Control**: VFO A/B swap, **SPLIT** with TX frequency line, **LOCK**, radial band selector (`160m`–`6m`) with automatic band tracking while tuning, operating modes (`LSB/USB/CW/AM/FM/RTTY/DATA`), analog levels (`AF`, `RF`, `SQL`, `PWR`), a **COND & FUNC** page (`P.AMP`, `ATT −10/−20/−30 dB`, `NB`, `NR`, `COMP`), and an arc S-Meter with real S-units (`S0`–`S9`, `S9+10`–`S9+40`) that becomes a TX power meter on PTT.
 - **Dual-Transport Link**: **USB Serial (priority)** for low-latency data + power over a single cable, with automatic **Wi-Fi TCP fallback**.
 
 ## Current HMI Screens (480×480 Round)
@@ -17,12 +17,12 @@ A physical rotary knob and circular touchscreen HMI controller with **real-time 
 | VFO & Scope | Levels (AF / RF / SQL / PWR) | Band Selector (IARU Region 1) |
 | :---: | :---: | :---: |
 | ![VFO & Scope](docs/images/screen_01_vfo_scope.png) | ![Levels](docs/images/screen_02_levels.png) | ![Band Selector](docs/images/screen_03_band.png) |
-| Thick dark-blue bezel with rotating cyan ticks (density scales with step), amber highlighted digit, S-Meter arc & PSRAM waterfall. | Circular arc slider and quick-select pills for `AF`, `RF`, `SQL`, and `PWR`. | Radial `160m`–`6m` wheel with active band and frequency limits at center. |
+| Thick dark-blue bezel with rotating cyan ticks (density scales with step), amber highlighted digit, `A/B`·`MODE`·`STEP`·`SPLIT` quick pills, S-Meter arc with S-units & PSRAM waterfall. | Circular arc slider and quick-select pills for `AF`, `RF`, `SQL`, and `PWR`. | Radial `160m`–`6m` wheel with active band and frequency limits at center. |
 
-| Mode & Tuning Step | Link & Diagnostics |
-| :---: | :---: |
-| ![Mode & Step](docs/images/screen_04_mode_step.png) | ![Link & Diagnostics](docs/images/screen_05_link.png) |
-| Direct selection for `LSB/USB/CW/AM/FM/RTTY/DATA` and tuning step (`10 Hz`–`10 kHz`). | Bridge/Wi-Fi status, free PSRAM, `PCNT`/touch ring counters, and PTT state. |
+| Mode & Tuning Step | Cond & Func (P.AMP / ATT / NB / NR / COMP / LOCK) | Link & Diagnostics |
+| :---: | :---: | :---: |
+| ![Mode & Step](docs/images/screen_04_mode_step.png) | ![Cond & Func](docs/images/screen_05_cond.png) | ![Link & Diagnostics](docs/images/screen_06_link.png) |
+| Direct selection for `LSB/USB/CW/AM/FM/RTTY/DATA` and tuning step (`10 Hz`–`10 kHz`). | Tap to select, ring to cycle: preamp, attenuator, noise blanker, noise reducer, compressor and panel lock. | Bridge/Wi-Fi status, free PSRAM, `PCNT`/touch ring counters, PTT / SPLIT / LOCK state. |
 
 ## Repository Structure
 
