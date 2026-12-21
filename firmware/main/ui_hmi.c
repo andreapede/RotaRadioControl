@@ -324,12 +324,16 @@ static void refresh_vfo_widgets(void)
 
     if (s_split_tx_lbl) {
         if (s_split) {
-            char tbuf[48];
+            char tbuf[64];
             char fbuf[24];
+            char dbuf[16];
             int64_t tx_hz = s_vfo_sel ? s_vfo_a_hz : s_vfo_b_hz;
+            int64_t rx_hz = vfo_active_hz();
+            double delta_khz = (double)(tx_hz - rx_hz) / 1000.0;
             format_freq_mhz(tx_hz, fbuf, sizeof(fbuf));
-            /* Recolor wraps the whole Tx frequency in amber */
-            snprintf(tbuf, sizeof(tbuf), "TX #f59e0b %s#", fbuf);
+            snprintf(dbuf, sizeof(dbuf), "%+.1f kHz", delta_khz);
+            /* Tx absolute freq in amber, split offset (delta) highlighted brighter */
+            snprintf(tbuf, sizeof(tbuf), "TX #f59e0b %s#  #fcd34d %s#", fbuf, dbuf);
             lv_label_set_text(s_split_tx_lbl, tbuf);
             lv_obj_remove_flag(s_split_tx_lbl, LV_OBJ_FLAG_HIDDEN);
         } else {
