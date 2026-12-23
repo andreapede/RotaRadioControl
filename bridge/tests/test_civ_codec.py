@@ -9,6 +9,7 @@ from rotaradio_bridge.civ_codec import (
     cmd_set_level,
     cmd_set_mode,
     cmd_set_ptt,
+    cmd_set_scope_span_khz,
     decode_freq_bcd,
     decode_level_bcd,
     encode_freq_bcd,
@@ -56,6 +57,25 @@ class TestCivCodec(unittest.TestCase):
         self.assertEqual(len(frames), 2)
         self.assertEqual(band_for_freq(14_074_000), "20m")
         self.assertEqual(band_for_freq(50_313_000), "6m")
+
+    def test_set_scope_span_khz(self) -> None:
+        # 50 kHz total span -> 25 kHz half-span -> 25000 Hz in 5-byte LSB-first BCD.
+        out = CivStreamParser().feed(cmd_set_scope_span_khz(50))
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0].cmd, 0x27)
+        # data = subcommand 0x15, mode 0x00 (Center), then half-span in Hz (BCD)
+        self.assertEqual(out[0].data[0], 0x15)
+        self.assertEqual(out[0].data[1], 0x00)
+        self.assertEqual(decode_freq_bcd(out[0].data[2:7]), 25_000)
+
+    def test_set_scope_span_khz_matches_freq_bcd(self) -> None:
+        # The half-span BCD must round-trip through the same encoder the radio uses.
+        for total_khz in (10, 20, 50, 100, 200):
+            half_hz = total_khz * 1000 // 2
+            out = CivStreamParser().feed(cmd_set_scope_span_khz(total_khz))
+            self.assertEqual(len(out), 1)
+            self.assertEqual(out[0].cmd, 0x27)
+            self.assertEqual(decode_freq_bcd(out[0].data[2:7]), half_hz)
 
 
 if __name__ == "__main__":

@@ -67,7 +67,15 @@ static int s_active_level = 0; /* AF */
 static int s_level_vals[NUM_LEVELS] = {45, 85, 20, 50};
 static bool s_ptt = false;
 static uint32_t s_wf_frame = 0;
-static const int32_t s_span_khz = 100;
+
+/* Spectrum/waterfall zoom: total span (kHz) displayed around the VFO.
+   Long-press the waterfall to cycle the ladder; tap-to-tune honours the live value.
+   Ladder (total span): +/-5, +/-10, +/-25, +/-50, +/-100 kHz. */
+static const int32_t s_span_ladder_khz[] = {10, 20, 50, 100, 200};
+#define SPAN_LADDER_LEN ((int)(sizeof(s_span_ladder_khz) / sizeof(s_span_ladder_khz[0])))
+#define SPAN_DEFAULT_IDX 2 /* +/-25 kHz (50 kHz total) = bridge default */
+static int s_span_idx = SPAN_DEFAULT_IDX;
+static int32_t s_span_khz = s_span_ladder_khz[SPAN_DEFAULT_IDX];
 
 /* Conditioning states */
 static bool s_pre = false;      /* Preamplifier */
@@ -125,6 +133,7 @@ static lv_obj_t *s_step_pill_lbl = NULL;
 static lv_obj_t *s_split_pill = NULL;
 static lv_obj_t *s_tx_badge = NULL;
 static lv_obj_t *s_wf_obj = NULL;
+static lv_obj_t *s_span_lbl = NULL;
 
 /* Page 1: Levels */
 static lv_obj_t *s_lvl_arc = NULL;
@@ -675,6 +684,30 @@ static void wf_tap_cb(lv_event_t *e)
     (void)e;
 }
 
+/* Apply a new spectrum span (total kHz): update the live zoom value and the on-screen
+   indicator. Once the Phase-4 link exists this will also ask the radio for the matching
+   half-span via CI-V 0x27 0x15; for now the waterfall is demo-driven, so it only
+   re-scales the synthetic spectrum. */
+static void apply_span(int32_t khz)
+{
+    s_span_khz = khz;
+    if (s_span_lbl) {
+        char buf[16];
+        int32_t half = khz / 2;
+        snprintf(buf, sizeof(buf), "+/-%dk", (int)half);
+        lv_label_set_text(s_span_lbl, buf);
+    }
+    /* TODO(Phase-4): bridge cmd_set_scope_span_khz(khz) over the binary link. */
+}
+
+/* Long-press the waterfall: cycle the zoom ladder (independent of the tuning step). */
+static void wf_span_long_cb(lv_event_t *e)
+{
+    (void)e;
+    s_span_idx = (s_span_idx + 1) % SPAN_LADDER_LEN;
+    apply_span(s_span_ladder_khz[s_span_idx]);
+}
+
 static void lvl_arc_cb(lv_event_t *e)
 {
     lv_obj_t *arc = lv_event_get_target(e);
@@ -858,8 +891,21 @@ static void build_page_vfo(lv_obj_t *parent)
     if (s_wf_obj) {
         lv_obj_align(s_wf_obj, LV_ALIGN_CENTER, 0, 68);
         lv_obj_add_flag(s_wf_obj, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(s_wf_obj, wf_tap_cb, LV_EVENT_CLICKED, NULL);
+        lv_obj_add_event_cb(s_wf_obj, wf_tap_cb, LV_EVENT_SHORT_CLICKED, NULL);
+        lv_obj_add_event_cb(s_wf_obj, wf_span_long_cb, LV_EVENT_LONG_PRESSED, NULL);
     }
+
+    /* Zoom/span indicator chip pinned to the waterfall's top-right corner */
+    s_span_lbl = lv_label_create(p);
+    lv_obj_set_style_text_font(s_span_lbl, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(s_span_lbl, lv_color_hex(0x7DD3FC), 0);
+    lv_obj_set_style_bg_color(s_span_lbl, lv_color_hex(0x0F172A), 0);
+    lv_obj_set_style_bg_opa(s_span_lbl, LV_OPA_60, 0);
+    lv_obj_set_style_radius(s_span_lbl, 4, 0);
+    lv_obj_set_style_pad_hor(s_span_lbl, 4, 0);
+    lv_obj_set_style_pad_ver(s_span_lbl, 1, 0);
+    lv_obj_align_to(s_span_lbl, s_wf_obj, LV_ALIGN_TOP_RIGHT, -6, 4);
+    apply_span(s_span_khz);
 
     refresh_vfo_widgets();
 }
@@ -1250,7 +1296,7 @@ void ui_hmi_tick(uint32_t tick_idx,
 {
     /* Update waterfall at ~15 FPS (every 4th 15ms tick -> 60ms) when VFO page is visible */
     if (s_active_page == UI_PAGE_VFO && (tick_idx % 4) == 0) {
-        waterfall_push_demo_line(s_wf_frame++, vfo_active_hz());
+        waterfall_push_demo_line(s_wf_frame++, vfo_active_hz(), s_span_khz);
         if (!s_ptt && s_smeter_arc) {
             s_sm_val = 42 + (int)(12.0f * sinf((float)s_wf_frame * 0.12f));
             if (s_sm_val < 0) s_sm_val = 0;

@@ -32,7 +32,7 @@ void waterfall_push_line(const uint8_t bins[WF_WIDTH]);
  *
  * Must be called while holding the LVGL port lock.
  */
-void waterfall_push_demo_line(uint32_t frame_idx, int64_t vfo_hz);
+void waterfall_push_demo_line(uint32_t frame_idx, int64_t vfo_hz, int32_t span_khz);
 
 #ifdef __cplusplus
 }

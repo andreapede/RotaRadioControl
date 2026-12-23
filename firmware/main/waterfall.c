@@ -153,32 +153,36 @@ void waterfall_push_line(const uint8_t bins[WF_WIDTH])
     lv_obj_invalidate(s_canvas);
 }
 
-void waterfall_push_demo_line(uint32_t frame_idx, int64_t vfo_hz)
+void waterfall_push_demo_line(uint32_t frame_idx, int64_t vfo_hz, int32_t span_khz)
 {
+    (void)vfo_hz; /* demo carriers are locked to the VFO; the span drives the zoom */
     uint8_t bins[WF_WIDTH];
-    /* Shift synthetic carriers gently when tuning VFO */
-    int shift = (int)((vfo_hz / 1000) % WF_WIDTH);
     float t = (float)frame_idx * 0.08f;
+
+    /* Zoom-aware synthetic spectrum. Carriers sit at fixed frequency offsets from the
+       VFO, so a narrower span spreads them apart (pushing off-span ones out of view)
+       and a wider span compresses them toward the centre reticle - the same way a real
+       radio resamples its scope around the tuned frequency. */
+    static const int32_t off_hz[3] = { 2000, 8500, -12000 }; /* CW, SSB voice, beacon */
+    static const float   sig_hz[3] = {  220, 2400,   350 };  /* approximate -3 dB width */
+    static const float   amp[3]    = {  175,  130,     95 };
+    const double span_hz   = (double)span_khz * 1000.0;      /* total span in Hz */
+    const double px_per_hz = (double)WF_WIDTH / span_hz;     /* pixels per Hz */
+    const int    cx        = WF_WIDTH / 2;
 
     for (int x = 0; x < WF_WIDTH; x++) {
         /* Noise floor with slight deterministic ripple */
         uint32_t h = (uint32_t)((x * 37 + frame_idx * 17) ^ (x * 13 + frame_idx * 29));
         int v = 24 + (int)(h % 26);
 
-        /* Carrier 1 (center-ish CW/FT8 signal) */
-        int p1 = (x + shift + 40) % WF_WIDTH;
-        float d1 = (float)(p1 - 144);
-        v += (int)(175.0f * expf(-(d1 * d1) / 18.0f) * (0.75f + 0.25f * sinf(t)));
-
-        /* Carrier 2 (wider SSB voice envelope) */
-        int p2 = (x + shift + 110) % WF_WIDTH;
-        float d2 = (float)(p2 - 200);
-        v += (int)(120.0f * expf(-(d2 * d2) / 140.0f) * (0.55f + 0.45f * sinf(t * 1.9f + 1.2f)));
-
-        /* Carrier 3 (weak beacon) */
-        int p3 = (x + shift + 220) % WF_WIDTH;
-        float d3 = (float)(p3 - 78);
-        v += (int)(95.0f * expf(-(d3 * d3) / 12.0f));
+        for (int c = 0; c < 3; c++) {
+            double px    = (double)cx + (double)off_hz[c] * px_per_hz;
+            double sigma = (double)sig_hz[c] * px_per_hz;
+            if (sigma < 1.0) sigma = 1.0; /* keep narrow signals visible when zoomed out */
+            double d = (double)x - px;
+            float g = expf(-(float)((d * d) / (2.0 * sigma * sigma)));
+            v += (int)(amp[c] * g * (0.75f + 0.25f * sinf(t + (float)c)));
+        }
 
         if (v < 0) v = 0;
         if (v > 255) v = 255;

@@ -209,6 +209,23 @@ def cmd_enable_scope(
     ]
 
 
+def cmd_set_scope_span_khz(
+    span_khz: int,
+    to_addr: int = IC7300_DEFAULT_ADDR,
+    from_addr: int = CONTROLLER_DEFAULT_ADDR,
+) -> bytes:
+    """Set the spectrum scope half-span in Center mode (CI-V 0x27 0x15).
+
+    `span_khz` is the *total* displayed span (e.g. 50 for +/-25 kHz), matching the
+    value carried in RotaRadio SCOPE frames. The CI-V command itself carries the
+    half-span in Hz as 5-byte LSB-first BCD (25 kHz half-span -> 25000 Hz).
+    """
+    half_span_hz = max(1, int(span_khz)) * 1000 // 2
+    return build_civ_frame(
+        0x27, bytes((0x15, 0x00)) + encode_freq_bcd(half_span_hz), to_addr, from_addr
+    )
+
+
 @dataclass(frozen=True)
 class CivFrame:
     to_addr: int
