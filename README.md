@@ -52,6 +52,7 @@ RotaRadioControl/
 - **[ESP-IDF & LVGL Graphics Guide](docs/graphics/ESP_IDF_LVGL_GUIDE.md)** — RGB LCD anti-tearing & bounce buffers, PSRAM `sdkconfig`, `lv_canvas` waterfall pipeline, `lv_arc`, and polar touch ring design.
 - **[`wfview` Integration Guide](docs/wfview/WFVIEW_INTEGRATION.md)** — Remote IC-7300 menu settings, Virtual Serial (`com0com`), TCP Server CI-V, and `rigctld` (`:4533`) configuration.
 - **[IC-7300 CI-V & `0x27` Scope Protocol](docs/wfview/IC7300_CIV_PROTOCOL.md)** — CI-V framing, BCD encoding, command table, and 11-division / single-packet `0x27 0x00` spectrum format.
+- **[3D-Printable Desk Stand](enclosure/README.md)** — Two-piece desk stand & base extension STLs for the CrowPanel 2.1" (also available on **[Printables](https://www.printables.com/model/1973765-desk-stand-base-extension-for-elecrow-crowpanel-21)**).
 
 ## Credits & Acknowledgments
 

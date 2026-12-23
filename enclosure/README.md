@@ -2,6 +2,8 @@
 
 Two-piece 3D-printable desk stand designed for the **Elecrow CrowPanel 2.1" ESP32-S3 Rotary Display** used by **RotaRadioControl**.
 
+Also published on **[Printables](https://www.printables.com/model/1973765-desk-stand-base-extension-for-elecrow-crowpanel-21)**.
+
 ## Files
 
 | File | Dimensions (X × Y × Z) | Role |
