@@ -41,6 +41,7 @@ A physical rotary knob and circular touchscreen HMI controller with **real-time 
 RotaRadioControl/
 ├── bridge/         # Windows Python asyncio bridge (wfview CI-V / rigctld <-> ESP32)
 ├── firmware/       # Native ESP-IDF + LVGL firmware for CrowPanel 2.1" ESP32-S3
+├── enclosure/      # 3D-printable desk stand & extension STL files for CrowPanel 2.1"
 └── docs/           # Technical architecture and protocol documentation
 ```
 
