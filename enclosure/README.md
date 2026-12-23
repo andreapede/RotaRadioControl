@@ -4,6 +4,10 @@ Two-piece 3D-printable desk stand designed for the **Elecrow CrowPanel 2.1" ESP3
 
 Also published on **[Printables](https://www.printables.com/model/1973765-desk-stand-base-extension-for-elecrow-crowpanel-21)**.
 
+<p align="center">
+  <img src="../docs/images/hardware_stand.png" alt="CrowPanel 2.1&quot; mounted on the 3D-printed desk stand" width="420">
+</p>
+
 ## Files
 
 | File | Dimensions (X × Y × Z) | Role |

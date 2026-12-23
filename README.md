@@ -2,6 +2,10 @@
 
 A physical rotary knob and circular touchscreen HMI controller with **real-time Spectrum & Waterfall display**, created by **IZ0TWS** on the **Elecrow CrowPanel 2.1" ESP32-S3 Rotary Display** (480×480 IPS), designed to control a remote **Icom IC-7300** transceiver through a local **`wfview`** client on Windows.
 
+<p align="center">
+  <img src="docs/images/hardware_stand.png" alt="RotaRadioControl running on CrowPanel 2.1&quot; with 3D-printed desk stand" width="420">
+</p>
+
 ## Key Features
 
 - **Intuitive Dual-Ring Control** with selectable tuning step (`10 Hz`, `100 Hz`, `1 kHz`, `10 kHz`):
