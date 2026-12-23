@@ -59,7 +59,7 @@ static int64_t s_vfo_b_hz = 14077000;   /* VFO B (default +3 kHz, used as Tx whe
 static int s_vfo_sel = 0;               /* 0 = A active, 1 = B active */
 static bool s_split = false;            /* SPLIT on: Tx uses the other VFO */
 static bool s_tx_tune = false;          /* TX-tune mode: ring edits absolute Tx freq, Rx fixed */
-static bool s_lock = false;             /* Panel lock: ignores ring & tap-to-tune */
+static bool s_lock = false;             /* Panel lock: ignores ring tuning */
 static int s_band_idx = 4; /* 20m */
 static int s_mode_idx = 1; /* USB */
 static int s_step_idx = 2; /* 1 kHz */
@@ -69,7 +69,7 @@ static bool s_ptt = false;
 static uint32_t s_wf_frame = 0;
 
 /* Spectrum/waterfall zoom: total span (kHz) displayed around the VFO.
-   Long-press the waterfall to cycle the ladder; tap-to-tune honours the live value.
+   Long-press the waterfall to cycle the ladder.
    Ladder (total span): +/-5, +/-10, +/-25, +/-50, +/-100 kHz. */
 static const int32_t s_span_ladder_khz[] = {10, 20, 50, 100, 200};
 #define SPAN_LADDER_LEN ((int)(sizeof(s_span_ladder_khz) / sizeof(s_span_ladder_khz[0])))
@@ -311,7 +311,7 @@ static void refresh_badge(void)
     lv_color_t color;
 
     if (s_ptt) {
-        snprintf(buf, sizeof(buf), "ON AIR");
+        snprintf(buf, sizeof(buf), "ON AIR%s", s_split ? " | SPLIT" : "");
         color = lv_color_hex(0xEF4444);
     } else if (s_tx_tune && s_split) {
         snprintf(buf, sizeof(buf), "TX-TUNE");
@@ -330,11 +330,22 @@ static void refresh_badge(void)
 static void refresh_vfo_widgets(void)
 {
     char fbuf[48];
-    /* In TX-tune mode the big readout shows the Tx frequency being set;
-     * otherwise it shows the active (Rx) VFO. */
-    int64_t big_hz = (s_tx_tune && s_split) ? vfo_inactive_hz() : vfo_active_hz();
-    format_freq_highlighted(big_hz, s_step_idx, fbuf, sizeof(fbuf));
-    if (s_vfo_lbl) lv_label_set_text(s_vfo_lbl, fbuf);
+    /* In TX-tune or when transmitting in SPLIT, the big readout shows the Tx
+     * frequency; otherwise it shows the active (Rx) VFO. */
+    bool tx_split_on_air = (s_ptt && s_split);
+    bool show_tx_big = s_split && (s_tx_tune || s_ptt);
+    int64_t big_hz = show_tx_big ? vfo_inactive_hz() : vfo_active_hz();
+    if (tx_split_on_air) {
+        /* Highlight the actual transmit frequency in ON AIR red */
+        format_freq_mhz(big_hz, fbuf, sizeof(fbuf));
+    } else {
+        format_freq_highlighted(big_hz, s_step_idx, fbuf, sizeof(fbuf));
+    }
+    if (s_vfo_lbl) {
+        lv_label_set_text(s_vfo_lbl, fbuf);
+        lv_obj_set_style_text_color(s_vfo_lbl,
+                                    lv_color_hex(tx_split_on_air ? 0xF87171 : 0xF8FAFC), 0);
+    }
     if (s_mode_pill_lbl) lv_label_set_text(s_mode_pill_lbl, s_modes[s_mode_idx]);
     if (s_step_pill_lbl) lv_label_set_text(s_step_pill_lbl, s_step_labels[s_step_idx]);
 
@@ -360,8 +371,8 @@ static void refresh_vfo_widgets(void)
             int64_t tx_hz = s_vfo_sel ? s_vfo_a_hz : s_vfo_b_hz;
             int64_t rx_hz = vfo_active_hz();
             double delta_khz = (double)(tx_hz - rx_hz) / 1000.0;
-            if (s_tx_tune) {
-                /* TX-tune: big readout is Tx, so this line shows the fixed Rx + delta */
+            if (show_tx_big) {
+                /* TX-tune or ON AIR in SPLIT: big readout is Tx, so this line shows Rx + delta */
                 format_freq_mhz(rx_hz, fbuf, sizeof(fbuf));
                 snprintf(dbuf, sizeof(dbuf), "%+.1f kHz", delta_khz);
                 snprintf(tbuf, sizeof(tbuf), "RX #7dd3fc %s#  #fcd34d %s#", fbuf, dbuf);
@@ -660,30 +671,6 @@ static void vfo_digits_cb(lv_event_t *e)
     goto_page(UI_PAGE_BAND);
 }
 
-static void wf_tap_cb(lv_event_t *e)
-{
-    if (s_lock) return; /* Panel lock: ignore tap-to-tune */
-    if (s_tx_tune) return; /* TX-tune: spectrum tap-to-tune disabled (Rx is the reference) */
-
-    lv_indev_t *indev = lv_indev_active();
-    if (!indev || !s_wf_obj) return;
-    lv_point_t pt;
-    lv_indev_get_point(indev, &pt);
-    lv_area_t area;
-    lv_obj_get_coords(s_wf_obj, &area);
-    float norm = ((float)(pt.x - area.x1) / (float)WF_WIDTH) - 0.5f;
-    int32_t delta_hz = (int32_t)(norm * (float)(s_span_khz * 1000));
-    int32_t step = s_steps_hz[s_step_idx];
-    int64_t next = vfo_active_hz() + delta_hz;
-    next = ((next + step / 2) / step) * step;
-    vfo_set_active_hz(next);
-    s_bezel_angle_deg = fmodf(s_bezel_angle_deg + (delta_hz >= 0 ? 8.0f : -8.0f) + 360.0f, 360.0f);
-    sync_band_from_freq(vfo_active_hz());
-    refresh_bezel_ticks();
-    refresh_vfo_widgets();
-    (void)e;
-}
-
 /* Apply a new spectrum span (total kHz): update the live zoom value and the on-screen
    indicator. Once the Phase-4 link exists this will also ask the radio for the matching
    half-span via CI-V 0x27 0x15; for now the waterfall is demo-driven, so it only
@@ -891,7 +878,6 @@ static void build_page_vfo(lv_obj_t *parent)
     if (s_wf_obj) {
         lv_obj_align(s_wf_obj, LV_ALIGN_CENTER, 0, 68);
         lv_obj_add_flag(s_wf_obj, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(s_wf_obj, wf_tap_cb, LV_EVENT_SHORT_CLICKED, NULL);
         lv_obj_add_event_cb(s_wf_obj, wf_span_long_cb, LV_EVENT_LONG_PRESSED, NULL);
     }
 
